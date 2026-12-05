@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>수식신호등 - 다인용 추리 게임</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-sub: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --accent: #38bdf8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.45rem; text-align: center; margin: 8px 0 14px; letter-spacing: -0.5px; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.35); border: 1px solid var(--border); }
+    .btn {
+      background: #334155; color: var(--text); border: none; border-radius: 10px;
+      padding: 13px 10px; font-size: 1.05rem; font-weight: 700; cursor: pointer;
+      transition: transform 0.08s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #0f172a; width: 100%; }
+    .btn-success { background: var(--green); color: #052e16; width: 100%; }
+    .btn-danger { background: #475569; color: #f8fafc; }
+    input[type="text"] {
+      width: 100%; padding: 13px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0f172a; color: white; font-size: 1.05rem; margin-bottom: 10px;
+    }
+    .slots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 12px 0; }
+    .slot {
+      aspect-ratio: 1; background: #0f172a; border-radius: 10px; display: flex;
+      align-items: center; justify-content: center; font-size: 1.35rem; font-weight: 800;
+      border: 2px solid var(--border); cursor: pointer;
+    }
+    .slot.active { border-color: var(--accent); background: #1e293b; box-shadow: 0 0 0 2px rgba(56,189,248,0.25); }
+    .slot.fixed { background: #334155; color: var(--accent); cursor: default; }
+    .keypad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 10px; }
+    .keypad button { padding: 14px 4px; font-size: 1.15rem; }
+    .player-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .player-badge {
+      display: inline-flex; align-items: center; gap: 6px; background: #0f172a;
+      border: 1px solid var(--border); padding: 7px 12px; border-radius: 999px; font-size: 0.92rem;
+    }
+    .player-badge.active-turn { border-color: var(--accent); background: rgba(56,189,248,0.15); }
+    .banner {
+      background: linear-gradient(135deg, #0284c7, #0369a1); padding: 11px; border-radius: 10px;
+      text-align: center; font-weight: 700; margin-bottom: 10px; font-size: 1rem;
+    }
+    .banner.wait { background: #334155; color: #e2e8f0; }
+    .history-item { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
+    .history-item:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+    .target-row { margin-top: 8px; background: #0f172a; padding: 8px 10px; border-radius: 10px; }
+    .mini-slots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 5px; }
+    .mini-slot {
+      padding: 7px 0; text-align: center; border-radius: 6px; font-weight: 800; font-size: 1rem;
+    }
+    .GREEN { background: var(--green) !important; color: #052e16 !important; }
+    .YELLOW { background: var(--yellow) !important; color: #422006 !important; }
+    .RED { background: var(--red) !important; color: #ffffff !important; }
+    #error-box { color: #fca5a5; text-align: center; font-size: 0.92rem; min-height: 22px; margin-top: 6px; font-weight: 600; }
+    .qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; background: white; padding: 14px; border-radius: 12px; margin: 12px auto; width: fit-content; }
+    .share-row { display: flex; gap: 8px; margin-top: 8px; }
+    .memo-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
+    .memo-key { padding: 8px 0; border-radius: 6px; text-align: center; font-weight: 700; background: #0f172a; border: 1px solid var(--border); cursor: pointer; font-size: 0.95rem; }
+    .memo-key.eliminated { opacity: 0.25; text-decoration: line-through; }
+    .memo-key.confirmed { border-color: var(--green); color: var(--green); }
+    .secret-pill { background: #0f172a; border: 1px dashed var(--accent); padding: 8px 12px; border-radius: 8px; text-align: center; font-size: 0.92rem; margin-top: 8px; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <h1>🚦 수식신호등 (다인용 로컬 대전)</h1>
+
+  <!-- 1. 입장 화면 -->
+  <div id="join-view" class="card">
+    <div id="room-notice" style="display:none; background:rgba(56,189,248,0.15); border:1px solid var(--accent); padding:10px; border-radius:8px; margin-bottom:12px; font-size:0.92rem;">
+      🔗 초대 링크로 접속했습니다! 닉네임을 입력하고 방에 참가하세요.
+    </div>
+    <label style="display:block; font-size:0.9rem; color:var(--muted); margin-bottom:6px;">플레이어 닉네임</label>
+    <input id="name-input" type="text" placeholder="예: 아빠, 엄마, 첫째, 둘째" maxlength="10" />
+    <button id="create-or-join-btn" class="btn btn-primary" onclick="startSession()">방 만들기 (이 기기가 호스트)</button>
+    <div id="join-status" style="text-align:center; color:var(--muted); font-size:0.88rem; margin-top:10px;"></div>
+  </div>
+
+  <!-- 2. 메인 게임 화면 -->
+  <div id="game-view" style="display:none;">
+    <!-- 로비 초대 카드 (호스트 전용 QR 및 링크 공유) -->
+    <div id="invite-card" class="card" style="display:none;">
+      <div style="font-weight:700; text-align:center;">📱 다른 모바일/태블릿에서 QR 스캔 또는 링크로 입장</div>
+      <div class="qr-wrap"><div id="qrcode"></div></div>
+      <div class="share-row">
+        <input id="share-url-input" type="text" readonly style="margin:0; font-size:0.82rem;" />
+        <button class="btn btn-primary" style="width:auto; white-space:nowrap; padding:0 14px;" onclick="copyInviteLink()">링크 복사</button>
+      </div>
+    </div>
+
+    <!-- 참가자 및 점수판 -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.88rem; color:var(--muted);">참가자 현황 (상대 수식 적중 시 +10점)</span>
+        <span id="phase-tag" style="font-size:0.8rem; background:#334155; padding:3px 8px; border-radius:6px;">대기실</span>
+      </div>
+      <div id="players-list" class="player-grid"></div>
+      <div id="my-secret-display" class="secret-pill" style="display:none;"></div>
+      <button id="host-start-btn" class="btn btn-success" style="margin-top:12px; display:none;" onclick="hostStartSetup()">모두 모였으니 수식 설정 시작 ▶</button>
+    </div>
+
+    <!-- 수식 입력 패드 (SETUP 또는 추리 턴) -->
+    <div id="input-card" class="card" style="display:none;">
+      <div id="turn-banner" class="banner"></div>
+      <div style="font-size:0.82rem; color:var(--muted); text-align:center;">
+        형식: [숫자] [연산자] [숫자] [연산자] [숫자] = [결과값(1~2자리)]
+      </div>
+      <div class="slots" id="slots-container"></div>
+      <div id="error-box"></div>
+      <div class="keypad" id="keypad"></div>
+      <button id="submit-btn" class="btn btn-primary" style="margin-top:12px;" onclick="submitTokens()">제출하기</button>
+    </div>
+
+    <!-- 개인 추리 메모장 (플레이 중) -->
+    <div id="memo-card" class="card" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-weight:700; font-size:0.95rem;">📝 내 추리 메모장 (터치해 소거/확정 표시)</span>
+        <button class="btn btn-danger" style="padding:4px 10px; font-size:0.8rem;" onclick="resetMemo()">초기화</button>
+      </div>
+      <div class="memo-grid" id="memo-grid"></div>
+    </div>
+
+    <!-- 실시간 다인용 신호등 로그 -->
+    <div id="history-card" class="card" style="display:none;">
+      <div style="font-weight:700; margin-bottom:10px;">📡 실시간 다인용 신호등 판정 결과</div>
+      <div id="history-list"></div>
+    </div>
+
+    <button id="host-reset-btn" class="btn btn-primary" style="display:none; margin-bottom:24px;" onclick="hostResetRound()">새 라운드 시작하기 🔄</button>
+  </div>
+
+  <script>
+    // URL 파라미터(?room=...)로 호스트/게스트 자동 판별
+    const urlParams = new URLSearchParams(window.location.search);
+    const targetRoomId = urlParams.get("room");
+    const isHost = !targetRoomId;
+
+    const myId = "p_" + Math.random().toString(36).substring(2, 9);
+    let myName = "";
+    let mySecretEquation = null;
+    let peer = null;
+    let hostConn = null; // 게스트 -> 호스트 연결
+    let clientConns = {}; // 호스트 -> 게스트들 연결
+
+    // 호스트 전용 비밀 저장소 (치팅 방지를 위해 정답 수식은 호스트 메모리에만 보관)
+    let hostSecretEquations = {};
+
+    // 공용 게임 상태
+    let gameState = {
+      phase: "LOBBY", // LOBBY, SETUP, PLAYING, FINISHED
+      players: {},
+      turnOrder: [],
+      currentTurnIdx: 0,
+      history: []
+    };
+
+    let tokens = ["", "", "", "", "", "=", ""];
+    let cursor = 0;
+
+    const KEYS = ["1","2","3","4","5","6","7","8","9","0","+","-","*","/","⌫"];
+    const MEMO_SYMBOLS = ["0","1","2","3","4","5","6","7","8","9","+","-","×","÷"];
+    let memoStates = {}; // 0: normal, 1: eliminated, 2: confirmed
+
+    window.onload = () => {
+      if (!isHost) {
+        document.getElementById("room-notice").style.display = "block";
+        document.getElementById("create-or-join-btn").textContent = "게임 방 입장하기";
+      }
+      initKeypad();
+      initMemo();
+      renderSlots();
+    };
+
+    function initKeypad() {
+      const kp = document.getElementById("keypad");
+      kp.innerHTML = "";
+      KEYS.forEach(k => {
+        const btn = document.createElement("button");
+        btn.className = "btn";
+        btn.textContent = k === "*" ? "×" : (k === "/" ? "÷" : k);
+        btn.onclick = () => handleKey(k);
+        kp.appendChild(btn);
+      });
+    }
+
+    function initMemo() {
+      const grid = document.getElementById("memo-grid");
+      grid.innerHTML = "";
+      MEMO_SYMBOLS.forEach(sym => {
+        memoStates[sym] = 0;
+        const div = document.createElement("div");
+        div.className = "memo-key";
+        div.textContent = sym;
+        div.onclick = () => {
+          memoStates[sym] = (memoStates[sym] + 1) % 3;
+          div.className = "memo-key" + (memoStates[sym] === 1 ? " eliminated" : (memoStates[sym] === 2 ? " confirmed" : ""));
+        };
+        grid.appendChild(div);
+      });
+    }
+
+    function resetMemo() {
+      initMemo();
+    }
+
+    function renderSlots() {
+      const container = document.getElementById("slots-container");
+      container.innerHTML = "";
+      tokens.forEach((val, idx) => {
+        const div = document.createElement("div");
+        div.className = "slot" + (idx === 5 ? " fixed" : (idx === cursor ? " active" : ""));
+        div.textContent = val === "*" ? "×" : (val === "/" ? "÷" : val);
+        div.onclick = () => {
+          if (idx !== 5) {
+            cursor = idx;
+            renderSlots();
+          }
+        };
+        container.appendChild(div);
+      });
+    }
+
+    function handleKey(k) {
+      document.getElementById("error-box").textContent = "";
+      const isOp = ["+","-","*","/"].includes(k);
+
+      if (k === "⌫") {
+        if (cursor === 5) cursor = 4;
+        if (cursor === 6 && tokens[6].length > 1) {
+          tokens[6] = tokens[6].slice(0, -1);
+        } else {
+          tokens[cursor] = "";
+          if (cursor > 0) cursor--;
+          if (cursor === 5) cursor = 4;
+        }
+        renderSlots();
+        return;
+      }
+
+      // 칸별 유효성 가이드 (0,2,4: 숫자 / 1,3: 연산자 / 6: 결과 숫자)
+      if ([0, 2, 4].includes(cursor)) {
+        if (isOp) {
+          document.getElementById("error-box").textContent = "이 칸에는 숫자를 입력하세요.";
+          return;
+        }
+        tokens[cursor] = k;
+        cursor++;
+      } else if ([1, 3].includes(cursor)) {
+        if (!isOp) {
+          document.getElementById("error-box").textContent = "이 칸에는 연산자(+, -, ×, ÷)를 입력하세요.";
+          return;
+        }
+        tokens[cursor] = k;
+        cursor++;
+        if (cursor === 5) cursor = 6;
+      } else if (cursor === 6) {
+        if (isOp) {
+          document.getElementById("error-box").textContent = "결과값 칸에는 숫자를 입력하세요.";
+          return;
+        }
+        if (tokens[6].length < 2) {
+          tokens[6] += k;
+        } else {
+          tokens[6] = k;
+        }
+      }
+      renderSlots();
+    }
+
+    // 수학적 수식 유효성 검증
+    function validateEquation(toks) {
+      if (toks.length !== 7 || toks[5] !== "=") return [false, "7칸 수식을 모두 채워주세요."];
+      if (toks.some(t => t === "")) return [false, "빈 칸이 있습니다."];
+      if (!/^\d$/.test(toks[0]) || !/^\d$/.test(toks[2]) || !/^\d$/.test(toks[4])) {
+        return [false, "좌변의 숫자 칸에는 한 자리 숫자만 입력 가능합니다."];
+      }
+      if (!["+","-","*","/"].includes(toks[1]) || !["+","-","*","/"].includes(toks[3])) {
+        return [false, "연산자 위치가 올바르지 않습니다."];
+      }
+      if (!/^\d{1,2}$/.test(toks[6])) {
+        return [false, "우변 결과값은 0~99 사이의 정수여야 합니다."];
+      }
+      const expr = `${toks[0]} ${toks[1]} ${toks[2]} ${toks[3]} ${toks[4]}`;
+      try {
+        const val = Function(`"use strict"; return (${expr});`)();
+        if (!Number.isFinite(val) || !Number.isInteger(val)) {
+          return [false, "나눗셈은 정수로 딱 나누어떨어져야 합니다."];
+        }
+        if (val !== parseInt(toks[6], 10)) {
+          return [false, `수식이 틀렸습니다! 계산 결과는 ${val}입니다.`];
+        }
+      } catch (e) {
+        return [false, "올바른 수식이 아닙니다."];
+      }
+      return [true, "OK"];
+    }
+
+    // 신호등(초록/노랑/빨강) 판정 로직 (중복 기호 정확 처리)
+    function evaluateTrafficLight(guess, target) {
+      const n = target.length;
+      const res = new Array(n).fill("RED");
+      const targetUsed = new Array(n).fill(false);
+      const guessUsed = new Array(n).fill(false);
+
+      // 1차: 위치와 값 모두 일치 (GREEN)
+      for (let i = 0; i < n; i++) {
+        if (guess[i] === target[i]) {
+          res[i] = "GREEN";
+          targetUsed[i] = true;
+          guessUsed[i] = true;
+        }
+      }
+      // 2차: 값은 일치하나 위치 불일치 (YELLOW)
+      for (let i = 0; i < n; i++) {
+        if (guessUsed[i]) continue;
+        for (let j = 0; j < n; j++) {
+          if (!targetUsed[j] && guess[i] === target[j]) {
+            res[i] = "YELLOW";
+            targetUsed[j] = true;
+            break;
+          }
+        }
+      }
+      return res;
+    }
+
+    // P2P 세션 시작
+    function startSession() {
+      myName = document.getElementById("name-input").value.trim();
+      if (!myName) return alert("닉네임을 입력해주세요!");
+      document.getElementById("create-or-join-btn").disabled = true;
+      document.getElementById("join-status").textContent = "네트워크 방 연결 중...";
+
+      if (isHost) {
+        const roomCode = "etl-" + Math.random().toString(36).substring(2, 8);
+        peer = new Peer(roomCode);
+        peer.on("open", (id) => {
+          gameState.players[myId] = { name: myName, ready: false, solved: false, score: 0, revealedEq: null };
+          gameState.turnOrder.push(myId);
+
+          const baseUrl = window.location.href.split("?")[0];
+          const shareUrl = `${baseUrl}?room=${id}`;
+          document.getElementById("share-url-input").value = shareUrl;
+          document.getElementById("invite-card").style.display = "block";
+          new QRCode(document.getElementById("qrcode"), { text: shareUrl, width: 170, height: 170 });
+
+          enterGameView();
+          renderUI();
+        });
+
+        peer.on("connection", (conn) => {
+          conn.on("data", (msg) => handleHostMessage(conn, msg));
+          conn.on("close", () => {
+            if (conn.playerId && gameState.players[conn.playerId]) {
+              delete clientConns[conn.playerId];
+            }
+          });
+        });
+
+        peer.on("error", (err) => {
+          document.getElementById("join-status").textContent = "연결 오류: " + err.type + " (새로고침 후 다시 시도해주세요)";
+          document.getElementById("create-or-join-btn").disabled = false;
+        });
+      } else {
+        peer = new Peer();
+        peer.on("open", () => {
+          hostConn = peer.connect(targetRoomId);
+          hostConn.on("open", () => {
+            hostConn.send({ type: "JOIN", playerId: myId, name: myName });
+            enterGameView();
+          });
+          hostConn.on("data", (msg) => {
+            if (msg.type === "STATE") {
+              gameState = msg.state;
+              renderUI();
+            } else if (msg.type === "ERROR") {
+              document.getElementById("error-box").textContent = msg.message;
+            }
+          });
+          hostConn.on("error", () => {
+            document.getElementById("join-status").textContent = "호스트 방에 접속할 수 없습니다. 링크를 확인해주세요.";
+          });
+        });
+      }
+    }
+
+    function enterGameView() {
+      document.getElementById("join-view").style.display = "none";
+      document.getElementById("game-view").style.display = "block";
+    }
+
+    function copyInviteLink() {
+      const inp = document.getElementById("share-url-input");
+      inp.select();
+      navigator.clipboard.writeText(inp.value).then(() => alert("초대 링크가 복사되었습니다! 카카오톡이나 메시지로 공유하세요."));
+    }
+
+    // 호스트 메시지 처리기 (게임 엔진)
+    function handleHostMessage(conn, msg) {
+      if (msg.type === "JOIN") {
+        conn.playerId = msg.playerId;
+        clientConns[msg.playerId] = conn;
+        if (!gameState.players[msg.playerId]) {
+          gameState.players[msg.playerId] = { name: msg.name, ready: false, solved: false, score: 0, revealedEq: null };
+          gameState.turnOrder.push(msg.playerId);
+        }
+        broadcastState();
+      } else if (msg.type === "SUBMIT_EQUATION") {
+        processEquationSubmit(msg.playerId, msg.tokens, conn);
+      } else if (msg.type === "GUESS") {
+        processGuess(msg.playerId, msg.tokens, conn);
+      }
+    }
+
+    function broadcastState() {
+      Object.values(clientConns).forEach(c => {
+        if (c.open) c.send({ type: "STATE", state: gameState });
+      });
+      renderUI();
+    }
+
+    function hostStartSetup() {
+      if (!isHost) return;
+      gameState.phase = "SETUP";
+      gameState.history = [];
+      hostSecretEquations = {};
+      Object.values(gameState.players).forEach(p => {
+        p.ready = false;
+        p.solved = false;
+        p.revealedEq = null;
+      });
+      broadcastState();
+    }
+
+    function hostResetRound() {
+      if (!isHost) return;
+      hostStartSetup();
+    }
+
+    function processEquationSubmit(pid, toks, conn) {
+      const [valid, errMsg] = validateEquation(toks);
+      if (!valid) {
+        if (conn) conn.send({ type: "ERROR", message: errMsg });
+        else document.getElementById("error-box").textContent = errMsg;
+        return;
+      }
+      hostSecretEquations[pid] = [...toks];
+      gameState.players[pid].ready = true;
+
+      const allReady = gameState.turnOrder.length >= 2 && gameState.turnOrder.every(id => gameState.players[id].ready);
+      if (allReady) {
+        gameState.phase = "PLAYING";
+        gameState.currentTurnIdx = 0;
+      }
+      broadcastState();
+    }
+
+    function processGuess(pid, guessToks, conn) {
+      if (gameState.phase !== "PLAYING") return;
+      if (gameState.turnOrder[gameState.currentTurnIdx] !== pid) return;
+
+      const [valid, errMsg] = validateEquation(guessToks);
+      if (!valid) {
+        if (conn) conn.send({ type: "ERROR", message: errMsg });
+        else document.getElementById("error-box").textContent = errMsg;
+        return;
+      }
+
+      const resultsPerTarget = {};
+      gameState.turnOrder.forEach(targetId => {
+        if (targetId === pid || gameState.players[targetId].solved) return;
+        const targetEq = hostSecretEquations[targetId];
+        const lights = evaluateTrafficLight(guessToks, targetEq);
+        const isSolved = lights.every(l => l === "GREEN");
+
+        resultsPerTarget[targetId] = {
+          targetName: gameState.players[targetId].name,
+          lights: lights,
+          isSolved: isSolved
+        };
+
+        if (isSolved) {
+          gameState.players[targetId].solved = true;
+          gameState.players[targetId].revealedEq = [...targetEq];
+          gameState.players[pid].score += 10;
+        }
+      });
+
+      gameState.history.unshift({
+        guesserId: pid,
+        guesserName: gameState.players[pid].name,
+        guess: [...guessToks],
+        results: resultsPerTarget
+      });
+
+      // 미격파 플레이어가 1명 이하 남으면 라운드 종료
+      const unsolvedCount = gameState.turnOrder.filter(id => !gameState.players[id].solved).length;
+      if (unsolvedCount <= 1) {
+        gameState.phase = "FINISHED";
+        gameState.turnOrder.forEach(id => {
+          gameState.players[id].revealedEq = [...hostSecretEquations[id]];
+        });
+      } else {
+        gameState.currentTurnIdx = (gameState.currentTurnIdx + 1) % gameState.turnOrder.length;
+      }
+      broadcastState();
+    }
+
+    function submitTokens() {
+      const [valid, errMsg] = validateEquation(tokens);
+      if (!valid) {
+        document.getElementById("error-box").textContent = errMsg;
+        return;
+      }
+
+      if (gameState.phase === "SETUP") {
+        mySecretEquation = [...tokens];
+        const disp = mySecretEquation.map(t => t === "*" ? "×" : (t === "/" ? "÷" : t)).join(" ");
+        const secretBox = document.getElementById("my-secret-display");
+        secretBox.textContent = `🔒 내 비밀 수식: ${disp}`;
+        secretBox.style.display = "block";
+
+        if (isHost) processEquationSubmit(myId, tokens, null);
+        else hostConn.send({ type: "SUBMIT_EQUATION", playerId: myId, tokens });
+      } else if (gameState.phase === "PLAYING") {
+        if (isHost) processGuess(myId, tokens, null);
+        else hostConn.send({ type: "GUESS", playerId: myId, tokens });
+      }
+
+      tokens = ["", "", "", "", "", "=", ""];
+      cursor = 0;
+      renderSlots();
+    }
+
+    function formatEq(arr) {
+      return arr.map(t => t === "*" ? "×" : (t === "/" ? "÷" : t)).join(" ");
+    }
+
+    function renderUI() {
+      const { phase, players, turnOrder, currentTurnIdx, history } = gameState;
+      const currentTurnId = turnOrder[currentTurnIdx];
+
+      const phaseNames = { LOBBY: "대기실", SETUP: "비밀 수식 등록 중", PLAYING: "추리 진행 중", FINISHED: "라운드 종료" };
+      document.getElementById("phase-tag").textContent = phaseNames[phase] || phase;
+
+      // 참가자 리스트
+      const pList = document.getElementById("players-list");
+      pList.innerHTML = "";
+      turnOrder.forEach(pid => {
+        const p = players[pid];
+        if (!p) return;
+        const badge = document.createElement("div");
+        badge.className = "player-badge" + (phase === "PLAYING" && pid === currentTurnId ? " active-turn" : "");
+        let statusIcon = "";
+        if (phase === "SETUP") statusIcon = p.ready ? "✅ 준비완료" : "⏳ 입력중";
+        else if (phase === "PLAYING") statusIcon = p.solved ? "💥 격파됨" : "🛡️ 생존";
+        else if (phase === "FINISHED") statusIcon = "🏁";
+
+        badge.innerHTML = `<strong>${p.name}</strong> <span style="color:var(--accent)">${p.score}점</span> <span>${statusIcon}</span>`;
+        pList.appendChild(badge);
+      });
+
+      // 호스트 제어 버튼
+      document.getElementById("host-start-btn").style.display = (isHost && phase === "LOBBY" && turnOrder.length >= 2) ? "block" : "none";
+      document.getElementById("host-reset-btn").style.display = (isHost && phase === "FINISHED") ? "block" : "none";
+
+      // 로비 외 단계에서는 초대 QR 접기
+      if (isHost && phase !== "LOBBY") {
+        document.getElementById("invite-card").style.display = "none";
+      } else if (isHost && phase === "LOBBY") {
+        document.getElementById("invite-card").style.display = "block";
+      }
+
+      // 수식 입력 패드 제어
+      const inputCard = document.getElementById("input-card");
+      const banner = document.getElementById("turn-banner");
+      const submitBtn = document.getElementById("submit-btn");
+
+      if (phase === "SETUP") {
+        const amIReady = players[myId]?.ready;
+        inputCard.style.display = amIReady ? "none" : "block";
+        banner.className = "banner";
+        banner.textContent = "🔒 나만의 비밀 수식을 만드세요!";
+        submitBtn.textContent = "비밀 수식 확정하기";
+      } else if (phase === "PLAYING") {
+        const isMyTurn = currentTurnId === myId;
+        inputCard.style.display = isMyTurn ? "block" : "none";
+        if (isMyTurn) {
+          banner.className = "banner";
+          banner.textContent = "🎯 당신의 차례! 상대들의 수식을 동시에 추리하세요";
+          submitBtn.textContent = "전체 플레이어에게 수식 질문하기";
+        }
+      } else {
+        inputCard.style.display = "none";
+      }
+
+      // 메모장 표시
+      document.getElementById("memo-card").style.display = (phase === "PLAYING" || phase === "SETUP") ? "block" : "none";
+
+      // 신호등 판정 로그
+      const historyCard = document.getElementById("history-card");
+      const historyList = document.getElementById("history-list");
+      if (history.length > 0 || phase === "FINISHED") {
+        historyCard.style.display = "block";
+        historyList.innerHTML = "";
+
+        if (phase === "FINISHED") {
+          const revealBox = document.createElement("div");
+          revealBox.style.background = "#0f172a";
+          revealBox.style.padding = "12px";
+          revealBox.style.borderRadius = "10px";
+          revealBox.style.marginBottom = "12px";
+          revealBox.style.border = "1px solid var(--green)";
+          revealBox.innerHTML = "<div style='font-weight:800; color:var(--green); margin-bottom:6px;'>🏆 라운드 종료! 모든 수식 공개</div>" +
+            turnOrder.map(id => {
+              const p = players[id];
+              return `<div>• <strong>${p.name}</strong> (${p.score}점): <code>${p.revealedEq ? formatEq(p.revealedEq) : "-"}</code></div>`;
+            }).join("");
+          historyList.appendChild(revealBox);
+        }
+
+        history.forEach(item => {
+          const div = document.createElement("div");
+          div.className = "history-item";
+          let html = `<div style="font-size:0.95rem;">🗣️ <strong>${item.guesserName}</strong>님의 추리: <code style="color:var(--accent); font-weight:bold;">${formatEq(item.guess)}</code></div>`;
+
+          Object.values(item.results).forEach(res => {
+            const slotsHtml = item.guess.map((tok, idx) => {
+              const disp = tok === "*" ? "×" : (tok === "/" ? "÷" : tok);
+              return `<div class="mini-slot ${res.lights[idx]}">${disp}</div>`;
+            }).join("");
+            html += `
+              <div class="target-row">
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--muted);">
+                  <span>vs <strong>${res.targetName}</strong></span>
+                  <span style="color:var(--green); font-weight:bold;">${res.isSolved ? "🎉 정답 적중 (+10점)!" : ""}</span>
+                </div>
+                <div class="mini-slots">${slotsHtml}</div>
+              </div>
+            `;
+          });
+          div.innerHTML = html;
+          historyList.appendChild(div);
+        });
+      } else {
+        historyCard.style.display = "none";
+      }
+    }
+  </script>
+</body>
+</html>
