@@ -4,70 +4,43 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>수식신호등 - 다인용 추리 게임</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --green: #22c55e;
-      --yellow: #eab308;
-      --red: #ef4444;
-      --accent: #38bdf8;
-      --border: #334155;
+      --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8;
+      --green: #22c55e; --yellow: #eab308; --red: #ef4444; --accent: #38bdf8; --border: #334155;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; max-width: 720px; margin: 0 auto; }
-    h1 { font-size: 1.45rem; text-align: center; margin: 8px 0 14px; letter-spacing: -0.5px; }
-    .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.35); border: 1px solid var(--border); }
-    .btn {
-      background: #334155; color: var(--text); border: none; border-radius: 10px;
-      padding: 13px 10px; font-size: 1.05rem; font-weight: 700; cursor: pointer;
-      transition: transform 0.08s, opacity 0.15s;
-    }
+    h1 { font-size: 1.45rem; text-align: center; margin: 8px 0 14px; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--border); }
+    .btn { background: #334155; color: var(--text); border: none; border-radius: 10px; padding: 13px 10px; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
     .btn:active { transform: scale(0.96); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--accent); color: #0f172a; width: 100%; }
     .btn-success { background: var(--green); color: #052e16; width: 100%; }
     .btn-danger { background: #475569; color: #f8fafc; }
-    input[type="text"] {
-      width: 100%; padding: 13px; border-radius: 10px; border: 1px solid var(--border);
-      background: #0f172a; color: white; font-size: 1.05rem; margin-bottom: 10px;
-    }
+    input[type="text"] { width: 100%; padding: 13px; border-radius: 10px; border: 1px solid var(--border); background: #0f172a; color: white; font-size: 1.05rem; margin-bottom: 10px; }
     .slots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 12px 0; }
-    .slot {
-      aspect-ratio: 1; background: #0f172a; border-radius: 10px; display: flex;
-      align-items: center; justify-content: center; font-size: 1.35rem; font-weight: 800;
-      border: 2px solid var(--border); cursor: pointer;
-    }
-    .slot.active { border-color: var(--accent); background: #1e293b; box-shadow: 0 0 0 2px rgba(56,189,248,0.25); }
+    .slot { aspect-ratio: 1; background: #0f172a; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; font-weight: 800; border: 2px solid var(--border); cursor: pointer; }
+    .slot.active { border-color: var(--accent); background: #1e293b; }
     .slot.fixed { background: #334155; color: var(--accent); cursor: default; }
     .keypad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 10px; }
     .keypad button { padding: 14px 4px; font-size: 1.15rem; }
     .player-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .player-badge {
-      display: inline-flex; align-items: center; gap: 6px; background: #0f172a;
-      border: 1px solid var(--border); padding: 7px 12px; border-radius: 999px; font-size: 0.92rem;
-    }
+    .player-badge { display: inline-flex; align-items: center; gap: 6px; background: #0f172a; border: 1px solid var(--border); padding: 7px 12px; border-radius: 999px; font-size: 0.92rem; }
     .player-badge.active-turn { border-color: var(--accent); background: rgba(56,189,248,0.15); }
-    .banner {
-      background: linear-gradient(135deg, #0284c7, #0369a1); padding: 11px; border-radius: 10px;
-      text-align: center; font-weight: 700; margin-bottom: 10px; font-size: 1rem;
-    }
+    .banner { background: linear-gradient(135deg, #0284c7, #0369a1); padding: 11px; border-radius: 10px; text-align: center; font-weight: 700; margin-bottom: 10px; }
     .history-item { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
     .history-item:first-child { border-top: none; padding-top: 0; margin-top: 0; }
     .target-row { margin-top: 8px; background: #0f172a; padding: 8px 10px; border-radius: 10px; }
     .mini-slots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 5px; }
-    .mini-slot {
-      padding: 7px 0; text-align: center; border-radius: 6px; font-weight: 800; font-size: 1rem;
-    }
+    .mini-slot { padding: 7px 0; text-align: center; border-radius: 6px; font-weight: 800; font-size: 1rem; }
     .GREEN { background: var(--green) !important; color: #052e16 !important; }
     .YELLOW { background: var(--yellow) !important; color: #422006 !important; }
     .RED { background: var(--red) !important; color: #ffffff !important; }
     #error-box { color: #fca5a5; text-align: center; font-size: 0.92rem; min-height: 22px; margin-top: 6px; font-weight: 600; }
-    .qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; background: white; padding: 14px; border-radius: 12px; margin: 12px auto; width: fit-content; }
+    .qr-wrap { display: flex; flex-direction: column; align-items: center; background: white; padding: 14px; border-radius: 12px; margin: 12px auto; width: fit-content; }
     .share-row { display: flex; gap: 8px; margin-top: 8px; }
     .memo-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
     .memo-key { padding: 8px 0; border-radius: 6px; text-align: center; font-weight: 700; background: #0f172a; border: 1px solid var(--border); cursor: pointer; font-size: 0.95rem; }
@@ -81,7 +54,7 @@
 
   <div id="join-view" class="card">
     <div id="room-notice" style="display:none; background:rgba(56,189,248,0.15); border:1px solid var(--accent); padding:10px; border-radius:8px; margin-bottom:12px; font-size:0.92rem;">
-      🔗 초대 링크로 접속했습니다! 닉네임을 입력하고 방에 참가하세요.
+      🔗 초대 링크로 접속했습니다! 닉네임을 입력하고 입장하세요.
     </div>
     <label style="display:block; font-size:0.9rem; color:var(--muted); margin-bottom:6px;">플레이어 닉네임</label>
     <input id="name-input" type="text" placeholder="예: 플레이어 1, 플레이어 2" maxlength="10" />
@@ -111,9 +84,7 @@
 
     <div id="input-card" class="card" style="display:none;">
       <div id="turn-banner" class="banner"></div>
-      <div style="font-size:0.82rem; color:var(--muted); text-align:center;">
-        형식: [숫자] [연산자] [숫자] [연산자] [숫자] = [결과값(1~2자리)]
-      </div>
+      <div style="font-size:0.82rem; color:var(--muted); text-align:center;">형식: [숫자] [연산자] [숫자] [연산자] [숫자] = [결과값(1~2자리)]</div>
       <div class="slots" id="slots-container"></div>
       <div id="error-box"></div>
       <div class="keypad" id="keypad"></div>
@@ -137,25 +108,18 @@
   </div>
 
   <script>
+    // ★ 1단계에서 복사한 Firebase Realtime Database 주소를 아래 따옴표 안에 붙여넣으세요 ★
+    const FIREBASE_DB_URL = "https://console.firebase.google.com/project/calculatingsig/database/calculatingsig-default-rtdb/data/~2F";
+
+    const dbBase = FIREBASE_DB_URL.replace(/\/$/, "");
     const urlParams = new URLSearchParams(window.location.search);
-    const targetRoomId = urlParams.get("room");
-    const isHost = !targetRoomId;
+    let roomId = urlParams.get("room");
+    const isHost = !roomId;
 
     const myId = "p_" + Math.random().toString(36).substring(2, 9);
     let myName = "";
-    let mySecretEquation = null;
-    let peer = null;
-    let hostConn = null;
-    let clientConns = {};
-    let hostSecretEquations = {};
-
-    let gameState = {
-      phase: "LOBBY",
-      players: {},
-      turnOrder: [],
-      currentTurnIdx: 0,
-      history: []
-    };
+    let gameState = null;
+    let pollTimer = null;
 
     let tokens = ["", "", "", "", "", "=", ""];
     let cursor = 0;
@@ -163,16 +127,6 @@
     const KEYS = ["1","2","3","4","5","6","7","8","9","0","+","-","*","/","⌫"];
     const MEMO_SYMBOLS = ["0","1","2","3","4","5","6","7","8","9","+","-","×","÷"];
     let memoStates = {};
-
-    const PEER_CONFIG = {
-      config: {
-        iceServers: [
-          { urls: "stun:stun.l.google.com:19302" },
-          { urls: "stun:stun1.l.google.com:19302" },
-          { urls: "stun:global.stun.twilio.com:3478" }
-        ]
-      }
-    };
 
     window.onload = () => {
       if (!isHost) {
@@ -183,6 +137,32 @@
       initMemo();
       renderSlots();
     };
+
+    async function dbGet(path) {
+      const res = await fetch(`${dbBase}${path}.json`);
+      if (!res.ok) throw new Error("DB 읽기 실패 (" + res.status + ")");
+      return await res.json();
+    }
+
+    async function dbPut(path, data) {
+      const res = await fetch(`${dbBase}${path}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error("DB 저장 실패 (" + res.status + ")");
+      return await res.json();
+    }
+
+    async function dbPatch(path, data) {
+      const res = await fetch(`${dbBase}${path}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error("DB 업데이트 실패 (" + res.status + ")");
+      return await res.json();
+    }
 
     function initKeypad() {
       const kp = document.getElementById("keypad");
@@ -221,12 +201,7 @@
         const div = document.createElement("div");
         div.className = "slot" + (idx === 5 ? " fixed" : (idx === cursor ? " active" : ""));
         div.textContent = val === "*" ? "×" : (val === "/" ? "÷" : val);
-        div.onclick = () => {
-          if (idx !== 5) {
-            cursor = idx;
-            renderSlots();
-          }
-        };
+        div.onclick = () => { if (idx !== 5) { cursor = idx; renderSlots(); } };
         container.appendChild(div);
       });
     }
@@ -234,45 +209,21 @@
     function handleKey(k) {
       document.getElementById("error-box").textContent = "";
       const isOp = ["+","-","*","/"].includes(k);
-
       if (k === "⌫") {
         if (cursor === 5) cursor = 4;
-        if (cursor === 6 && tokens[6].length > 1) {
-          tokens[6] = tokens[6].slice(0, -1);
-        } else {
-          tokens[cursor] = "";
-          if (cursor > 0) cursor--;
-          if (cursor === 5) cursor = 4;
-        }
-        renderSlots();
-        return;
+        if (cursor === 6 && tokens[6].length > 1) tokens[6] = tokens[6].slice(0, -1);
+        else { tokens[cursor] = ""; if (cursor > 0) cursor--; if (cursor === 5) cursor = 4; }
+        renderSlots(); return;
       }
-
       if ([0, 2, 4].includes(cursor)) {
-        if (isOp) {
-          document.getElementById("error-box").textContent = "이 칸에는 숫자를 입력하세요.";
-          return;
-        }
-        tokens[cursor] = k;
-        cursor++;
+        if (isOp) { document.getElementById("error-box").textContent = "이 칸에는 숫자를 입력하세요."; return; }
+        tokens[cursor] = k; cursor++;
       } else if ([1, 3].includes(cursor)) {
-        if (!isOp) {
-          document.getElementById("error-box").textContent = "이 칸에는 연산자(+, -, ×, ÷)를 입력하세요.";
-          return;
-        }
-        tokens[cursor] = k;
-        cursor++;
-        if (cursor === 5) cursor = 6;
+        if (!isOp) { document.getElementById("error-box").textContent = "이 칸에는 연산자(+, -, ×, ÷)를 입력하세요."; return; }
+        tokens[cursor] = k; cursor++; if (cursor === 5) cursor = 6;
       } else if (cursor === 6) {
-        if (isOp) {
-          document.getElementById("error-box").textContent = "결과값 칸에는 숫자를 입력하세요.";
-          return;
-        }
-        if (tokens[6].length < 2) {
-          tokens[6] += k;
-        } else {
-          tokens[6] = k;
-        }
+        if (isOp) { document.getElementById("error-box").textContent = "결과값 칸에는 숫자를 입력하세요."; return; }
+        tokens[6] = tokens[6].length < 2 ? tokens[6] + k : k;
       }
       renderSlots();
     }
@@ -280,27 +231,15 @@
     function validateEquation(toks) {
       if (toks.length !== 7 || toks[5] !== "=") return [false, "7칸 수식을 모두 채워주세요."];
       if (toks.some(t => t === "")) return [false, "빈 칸이 있습니다."];
-      if (!/^\d$/.test(toks[0]) || !/^\d$/.test(toks[2]) || !/^\d$/.test(toks[4])) {
-        return [false, "좌변의 숫자 칸에는 한 자리 숫자만 입력 가능합니다."];
-      }
-      if (!["+","-","*","/"].includes(toks[1]) || !["+","-","*","/"].includes(toks[3])) {
-        return [false, "연산자 위치가 올바르지 않습니다."];
-      }
-      if (!/^\d{1,2}$/.test(toks[6])) {
-        return [false, "우변 결과값은 0~99 사이의 정수여야 합니다."];
-      }
+      if (!/^\d$/.test(toks[0]) || !/^\d$/.test(toks[2]) || !/^\d$/.test(toks[4])) return [false, "좌변 숫자 칸은 한 자리 숫자만 가능합니다."];
+      if (!["+","-","*","/"].includes(toks[1]) || !["+","-","*","/"].includes(toks[3])) return [false, "연산자 위치가 올바르지 않습니다."];
+      if (!/^\d{1,2}$/.test(toks[6])) return [false, "결과값은 0~99 정수여야 합니다."];
       const expr = `${toks[0]} ${toks[1]} ${toks[2]} ${toks[3]} ${toks[4]}`;
       try {
         const val = Function(`"use strict"; return (${expr});`)();
-        if (!Number.isFinite(val) || !Number.isInteger(val)) {
-          return [false, "나눗셈은 정수로 딱 나누어떨어져야 합니다."];
-        }
-        if (val !== parseInt(toks[6], 10)) {
-          return [false, `수식이 틀렸습니다! 계산 결과는 ${val}입니다.`];
-        }
-      } catch (e) {
-        return [false, "올바른 수식이 아닙니다."];
-      }
+        if (!Number.isFinite(val) || !Number.isInteger(val)) return [false, "나눗셈은 정수로 딱 나누어떨어져야 합니다."];
+        if (val !== parseInt(toks[6], 10)) return [false, `수식이 틀렸습니다! 계산 결과는 ${val}입니다.`];
+      } catch (e) { return [false, "올바른 수식이 아닙니다."]; }
       return [true, "OK"];
     }
 
@@ -309,114 +248,85 @@
       const res = new Array(n).fill("RED");
       const targetUsed = new Array(n).fill(false);
       const guessUsed = new Array(n).fill(false);
-
       for (let i = 0; i < n; i++) {
-        if (guess[i] === target[i]) {
-          res[i] = "GREEN";
-          targetUsed[i] = true;
-          guessUsed[i] = true;
-        }
+        if (guess[i] === target[i]) { res[i] = "GREEN"; targetUsed[i] = true; guessUsed[i] = true; }
       }
       for (let i = 0; i < n; i++) {
         if (guessUsed[i]) continue;
         for (let j = 0; j < n; j++) {
-          if (!targetUsed[j] && guess[i] === target[j]) {
-            res[i] = "YELLOW";
-            targetUsed[j] = true;
-            break;
-          }
+          if (!targetUsed[j] && guess[i] === target[j]) { res[i] = "YELLOW"; targetUsed[j] = true; break; }
         }
       }
       return res;
     }
 
-    function startSession() {
+    async function startSession() {
+      if (!dbBase.startsWith("https://")) {
+        return alert("코드 상단의 FIREBASE_DB_URL에 Firebase 주소를 먼저 넣어주세요.");
+      }
       myName = document.getElementById("name-input").value.trim();
       if (!myName) return alert("닉네임을 입력해주세요!");
       const btn = document.getElementById("create-or-join-btn");
       const statusEl = document.getElementById("join-status");
       btn.disabled = true;
-      statusEl.textContent = "네트워크 방 연결 중...";
+      statusEl.textContent = "방에 연결 중...";
 
-      if (isHost) {
-        peer = new Peer(undefined, PEER_CONFIG);
-        peer.on("open", (id) => {
-          gameState.players[myId] = { name: myName, ready: false, solved: false, score: 0, revealedEq: null };
-          gameState.turnOrder.push(myId);
+      try {
+        if (isHost) {
+          roomId = "room_" + Math.random().toString(36).substring(2, 8);
+          const initialState = {
+            phase: "LOBBY",
+            players: {
+              [myId]: { name: myName, ready: false, solved: false, score: 0, order: 0 }
+            },
+            currentTurnIdx: 0,
+            history: []
+          };
+          await dbPut(`/rooms/${roomId}`, initialState);
 
           const baseUrl = window.location.href.split("?")[0];
-          const shareUrl = `${baseUrl}?room=${encodeURIComponent(id)}`;
+          const shareUrl = `${baseUrl}?room=${roomId}`;
           document.getElementById("share-url-input").value = shareUrl;
           document.getElementById("invite-card").style.display = "block";
           document.getElementById("qrcode").innerHTML = "";
           new QRCode(document.getElementById("qrcode"), { text: shareUrl, width: 170, height: 170 });
-
-          enterGameView();
-          renderUI();
-        });
-
-        peer.on("connection", (conn) => {
-          conn.on("open", () => {
-            if (gameState.phase === "LOBBY" || gameState.phase === "SETUP" || gameState.phase === "PLAYING" || gameState.phase === "FINISHED") {
-              conn.send({ type: "STATE", state: gameState });
-            }
+        } else {
+          const existing = await dbGet(`/rooms/${roomId}`);
+          if (!existing) throw new Error("존재하지 않는 방입니다. 호스트에게 새 링크를 받아주세요.");
+          const count = existing.players ? Object.keys(existing.players).length : 0;
+          await dbPut(`/rooms/${roomId}/players/${myId}`, {
+            name: myName, ready: false, solved: false, score: 0, order: count
           });
-          conn.on("data", (msg) => handleHostMessage(conn, msg));
-          conn.on("close", () => {
-            if (conn.playerId && clientConns[conn.playerId]) {
-              delete clientConns[conn.playerId];
-            }
-          });
-        });
+        }
 
-        peer.on("error", (err) => {
-          statusEl.textContent = "호스트 연결 오류(" + err.type + "). 새로고침 후 다시 시도해 주세요.";
-          btn.disabled = false;
-        });
-      } else {
-        peer = new Peer(undefined, PEER_CONFIG);
-        let joined = false;
-        const timeoutTimer = setTimeout(() => {
-          if (!joined) {
-            statusEl.textContent = "연결이 지연되고 있습니다. 호스트와 같은 Wi-Fi인지 확인하거나 다시 눌러보세요.";
-            btn.disabled = false;
-          }
-        }, 12000);
-
-        peer.on("open", () => {
-          hostConn = peer.connect(targetRoomId, { reliable: true });
-          hostConn.on("open", () => {
-            joined = true;
-            clearTimeout(timeoutTimer);
-            hostConn.send({ type: "JOIN", playerId: myId, name: myName });
-            enterGameView();
-          });
-          hostConn.on("data", (msg) => {
-            if (msg.type === "STATE") {
-              gameState = msg.state;
-              renderUI();
-            } else if (msg.type === "ERROR") {
-              document.getElementById("error-box").textContent = msg.message;
-            }
-          });
-          hostConn.on("error", (err) => {
-            clearTimeout(timeoutTimer);
-            statusEl.textContent = "호스트 방 연결 실패(" + (err.type || "network") + "). 링크와 네트워크를 확인해 주세요.";
-            btn.disabled = false;
-          });
-        });
-
-        peer.on("error", (err) => {
-          clearTimeout(timeoutTimer);
-          statusEl.textContent = "네트워크 오류(" + err.type + "). 새로고침 후 다시 시도해 주세요.";
-          btn.disabled = false;
-        });
+        document.getElementById("join-view").style.display = "none";
+        document.getElementById("game-view").style.display = "block";
+        await syncLoop();
+        pollTimer = setInterval(syncLoop, 1200);
+      } catch (err) {
+        statusEl.textContent = "연결 실패: " + err.message;
+        btn.disabled = false;
       }
     }
 
-    function enterGameView() {
-      document.getElementById("join-view").style.display = "none";
-      document.getElementById("game-view").style.display = "block";
+    async function syncLoop() {
+      try {
+        const latest = await dbGet(`/rooms/${roomId}`);
+        if (!latest) return;
+        gameState = latest;
+        if (isHost) await hostAutoAdvanceIfNeeded();
+        renderUI();
+      } catch (e) {}
+    }
+
+    async function hostAutoAdvanceIfNeeded() {
+      if (!gameState || !gameState.players) return;
+      const pList = Object.values(gameState.players);
+      if (gameState.phase === "SETUP" && pList.length >= 2 && pList.every(p => p.ready)) {
+        await dbPatch(`/rooms/${roomId}`, { phase: "PLAYING", currentTurnIdx: 0 });
+        gameState.phase = "PLAYING";
+        gameState.currentTurnIdx = 0;
+      }
     }
 
     function copyInviteLink() {
@@ -425,139 +335,99 @@
       navigator.clipboard.writeText(inp.value).then(() => alert("초대 링크가 복사되었습니다!"));
     }
 
-    function handleHostMessage(conn, msg) {
-      if (msg.type === "JOIN") {
-        conn.playerId = msg.playerId;
-        clientConns[msg.playerId] = conn;
-        if (!gameState.players[msg.playerId]) {
-          gameState.players[msg.playerId] = { name: msg.name, ready: false, solved: false, score: 0, revealedEq: null };
-          gameState.turnOrder.push(msg.playerId);
-        }
-        broadcastState();
-      } else if (msg.type === "SUBMIT_EQUATION") {
-        processEquationSubmit(msg.playerId, msg.tokens, conn);
-      } else if (msg.type === "GUESS") {
-        processGuess(msg.playerId, msg.tokens, conn);
-      }
-    }
-
-    function broadcastState() {
-      Object.values(clientConns).forEach(c => {
-        if (c.open) c.send({ type: "STATE", state: gameState });
+    async function hostStartSetup() {
+      if (!isHost || !gameState.players) return;
+      const updatedPlayers = {};
+      Object.entries(gameState.players).forEach(([pid, p]) => {
+        updatedPlayers[pid] = { ...p, ready: false, solved: false, secretEq: null };
       });
-      renderUI();
-    }
-
-    function hostStartSetup() {
-      if (!isHost) return;
-      gameState.phase = "SETUP";
-      gameState.history = [];
-      hostSecretEquations = {};
-      Object.values(gameState.players).forEach(p => {
-        p.ready = false;
-        p.solved = false;
-        p.revealedEq = null;
+      await dbPut(`/rooms/${roomId}`, {
+        phase: "SETUP",
+        players: updatedPlayers,
+        currentTurnIdx: 0,
+        history: []
       });
-      broadcastState();
+      await syncLoop();
     }
 
-    function hostResetRound() {
-      if (!isHost) return;
-      hostStartSetup();
+    async function hostResetRound() { await hostStartSetup(); }
+
+    function getOrderedPlayerIds() {
+      if (!gameState || !gameState.players) return [];
+      return Object.entries(gameState.players)
+        .sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0))
+        .map(entry => entry[0]);
     }
 
-    function processEquationSubmit(pid, toks, conn) {
-      const [valid, errMsg] = validateEquation(toks);
-      if (!valid) {
-        if (conn) conn.send({ type: "ERROR", message: errMsg });
-        else document.getElementById("error-box").textContent = errMsg;
-        return;
-      }
-      hostSecretEquations[pid] = [...toks];
-      gameState.players[pid].ready = true;
-
-      const allReady = gameState.turnOrder.length >= 2 && gameState.turnOrder.every(id => gameState.players[id].ready);
-      if (allReady) {
-        gameState.phase = "PLAYING";
-        gameState.currentTurnIdx = 0;
-      }
-      broadcastState();
-    }
-
-    function processGuess(pid, guessToks, conn) {
-      if (gameState.phase !== "PLAYING") return;
-      if (gameState.turnOrder[gameState.currentTurnIdx] !== pid) return;
-
-      const [valid, errMsg] = validateEquation(guessToks);
-      if (!valid) {
-        if (conn) conn.send({ type: "ERROR", message: errMsg });
-        else document.getElementById("error-box").textContent = errMsg;
-        return;
-      }
-
-      const resultsPerTarget = {};
-      gameState.turnOrder.forEach(targetId => {
-        if (targetId === pid || gameState.players[targetId].solved) return;
-        const targetEq = hostSecretEquations[targetId];
-        const lights = evaluateTrafficLight(guessToks, targetEq);
-        const isSolved = lights.every(l => l === "GREEN");
-
-        resultsPerTarget[targetId] = {
-          targetName: gameState.players[targetId].name,
-          lights: lights,
-          isSolved: isSolved
-        };
-
-        if (isSolved) {
-          gameState.players[targetId].solved = true;
-          gameState.players[targetId].revealedEq = [...targetEq];
-          gameState.players[pid].score += 10;
-        }
-      });
-
-      gameState.history.unshift({
-        guesserId: pid,
-        guesserName: gameState.players[pid].name,
-        guess: [...guessToks],
-        results: resultsPerTarget
-      });
-
-      const unsolvedCount = gameState.turnOrder.filter(id => !gameState.players[id].solved).length;
-      if (unsolvedCount <= 1) {
-        gameState.phase = "FINISHED";
-        gameState.turnOrder.forEach(id => {
-          gameState.players[id].revealedEq = [...hostSecretEquations[id]];
-        });
-      } else {
-        gameState.currentTurnIdx = (gameState.currentTurnIdx + 1) % gameState.turnOrder.length;
-      }
-      broadcastState();
-    }
-
-    function submitTokens() {
+    async function submitTokens() {
       const [valid, errMsg] = validateEquation(tokens);
-      if (!valid) {
-        document.getElementById("error-box").textContent = errMsg;
-        return;
-      }
+      if (!valid) { document.getElementById("error-box").textContent = errMsg; return; }
 
       if (gameState.phase === "SETUP") {
-        mySecretEquation = [...tokens];
-        const disp = mySecretEquation.map(t => t === "*" ? "×" : (t === "/" ? "÷" : t)).join(" ");
+        const disp = formatEq(tokens);
         const secretBox = document.getElementById("my-secret-display");
         secretBox.textContent = `🔒 내 비밀 수식: ${disp}`;
         secretBox.style.display = "block";
 
-        if (isHost) processEquationSubmit(myId, tokens, null);
-        else hostConn.send({ type: "SUBMIT_EQUATION", playerId: myId, tokens });
+        await dbPatch(`/rooms/${roomId}/players/${myId}`, {
+          ready: true,
+          secretEq: [...tokens]
+        });
       } else if (gameState.phase === "PLAYING") {
-        if (isHost) processGuess(myId, tokens, null);
-        else hostConn.send({ type: "GUESS", playerId: myId, tokens });
+        const orderIds = getOrderedPlayerIds();
+        const currentTurnId = orderIds[gameState.currentTurnIdx % orderIds.length];
+        if (currentTurnId !== myId) return;
+
+        const resultsPerTarget = {};
+        const playerUpdates = {};
+        let myNewScore = gameState.players[myId].score || 0;
+
+        orderIds.forEach(targetId => {
+          if (targetId === myId || gameState.players[targetId].solved) return;
+          const targetEq = gameState.players[targetId].secretEq;
+          if (!targetEq) return;
+          const lights = evaluateTrafficLight(tokens, targetEq);
+          const isSolved = lights.every(l => l === "GREEN");
+
+          resultsPerTarget[targetId] = {
+            targetName: gameState.players[targetId].name,
+            lights: lights,
+            isSolved: isSolved
+          };
+          if (isSolved) {
+            playerUpdates[targetId] = { ...gameState.players[targetId], solved: true };
+            myNewScore += 10;
+          }
+        });
+
+        playerUpdates[myId] = { ...gameState.players[myId], score: myNewScore };
+        const mergedPlayers = { ...gameState.players, ...playerUpdates };
+        const newHistory = [
+          {
+            guesserId: myId,
+            guesserName: gameState.players[myId].name,
+            guess: [...tokens],
+            results: resultsPerTarget
+          },
+          ...(gameState.history || [])
+        ];
+
+        const unsolvedCount = Object.values(mergedPlayers).filter(p => !p.solved).length;
+        const nextPhase = unsolvedCount <= 1 ? "FINISHED" : "PLAYING";
+        const nextTurnIdx = (gameState.currentTurnIdx + 1) % orderIds.length;
+
+        await dbPut(`/rooms/${roomId}`, {
+          phase: nextPhase,
+          players: mergedPlayers,
+          currentTurnIdx: nextTurnIdx,
+          history: newHistory
+        });
       }
 
       tokens = ["", "", "", "", "", "=", ""];
       cursor = 0;
       renderSlots();
+      await syncLoop();
     }
 
     function formatEq(arr) {
@@ -565,15 +435,18 @@
     }
 
     function renderUI() {
-      const { phase, players, turnOrder, currentTurnIdx, history } = gameState;
-      const currentTurnId = turnOrder[currentTurnIdx];
+      if (!gameState || !gameState.players) return;
+      const { phase, players, currentTurnIdx } = gameState;
+      const history = gameState.history || [];
+      const orderIds = getOrderedPlayerIds();
+      const currentTurnId = orderIds[currentTurnIdx % orderIds.length];
 
       const phaseNames = { LOBBY: "대기실", SETUP: "비밀 수식 등록 중", PLAYING: "추리 진행 중", FINISHED: "라운드 종료" };
       document.getElementById("phase-tag").textContent = phaseNames[phase] || phase;
 
       const pList = document.getElementById("players-list");
       pList.innerHTML = "";
-      turnOrder.forEach(pid => {
+      orderIds.forEach(pid => {
         const p = players[pid];
         if (!p) return;
         const badge = document.createElement("div");
@@ -583,16 +456,13 @@
         else if (phase === "PLAYING") statusIcon = p.solved ? "💥 격파됨" : "🛡️ 생존";
         else if (phase === "FINISHED") statusIcon = "🏁";
 
-        badge.innerHTML = `<strong>${p.name}</strong> <span style="color:var(--accent)">${p.score}점</span> <span>${statusIcon}</span>`;
+        badge.innerHTML = `<strong>${p.name}</strong> <span style="color:var(--accent)">${p.score || 0}점</span> <span>${statusIcon}</span>`;
         pList.appendChild(badge);
       });
 
-      document.getElementById("host-start-btn").style.display = (isHost && phase === "LOBBY" && turnOrder.length >= 2) ? "block" : "none";
+      document.getElementById("host-start-btn").style.display = (isHost && phase === "LOBBY" && orderIds.length >= 2) ? "block" : "none";
       document.getElementById("host-reset-btn").style.display = (isHost && phase === "FINISHED") ? "block" : "none";
-
-      if (isHost) {
-        document.getElementById("invite-card").style.display = (phase === "LOBBY") ? "block" : "none";
-      }
+      if (isHost) document.getElementById("invite-card").style.display = (phase === "LOBBY") ? "block" : "none";
 
       const inputCard = document.getElementById("input-card");
       const banner = document.getElementById("turn-banner");
@@ -601,14 +471,12 @@
       if (phase === "SETUP") {
         const amIReady = players[myId]?.ready;
         inputCard.style.display = amIReady ? "none" : "block";
-        banner.className = "banner";
         banner.textContent = "🔒 나만의 비밀 수식을 만드세요!";
         submitBtn.textContent = "비밀 수식 확정하기";
       } else if (phase === "PLAYING") {
         const isMyTurn = currentTurnId === myId;
         inputCard.style.display = isMyTurn ? "block" : "none";
         if (isMyTurn) {
-          banner.className = "banner";
           banner.textContent = "🎯 당신의 차례! 상대들의 수식을 동시에 추리하세요";
           submitBtn.textContent = "전체 플레이어에게 수식 질문하기";
         }
@@ -626,15 +494,11 @@
 
         if (phase === "FINISHED") {
           const revealBox = document.createElement("div");
-          revealBox.style.background = "#0f172a";
-          revealBox.style.padding = "12px";
-          revealBox.style.borderRadius = "10px";
-          revealBox.style.marginBottom = "12px";
-          revealBox.style.border = "1px solid var(--green)";
+          revealBox.style.cssText = "background:#0f172a; padding:12px; border-radius:10px; margin-bottom:12px; border:1px solid var(--green);";
           revealBox.innerHTML = "<div style='font-weight:800; color:var(--green); margin-bottom:6px;'>🏆 라운드 종료! 모든 수식 공개</div>" +
-            turnOrder.map(id => {
+            orderIds.map(id => {
               const p = players[id];
-              return `<div>• <strong>${p.name}</strong> (${p.score}점): <code>${p.revealedEq ? formatEq(p.revealedEq) : "-"}</code></div>`;
+              return `<div>• <strong>${p.name}</strong> (${p.score || 0}점): <code>${p.secretEq ? formatEq(p.secretEq) : "-"}</code></div>`;
             }).join("");
           historyList.appendChild(revealBox);
         }
@@ -643,8 +507,7 @@
           const div = document.createElement("div");
           div.className = "history-item";
           let html = `<div style="font-size:0.95rem;">🗣️ <strong>${item.guesserName}</strong>님의 추리: <code style="color:var(--accent); font-weight:bold;">${formatEq(item.guess)}</code></div>`;
-
-          Object.values(item.results).forEach(res => {
+          Object.values(item.results || {}).forEach(res => {
             const slotsHtml = item.guess.map((tok, idx) => {
               const disp = tok === "*" ? "×" : (tok === "/" ? "÷" : tok);
               return `<div class="mini-slot ${res.lights[idx]}">${disp}</div>`;
@@ -656,8 +519,7 @@
                   <span style="color:var(--green); font-weight:bold;">${res.isSolved ? "🎉 정답 적중 (+10점)!" : ""}</span>
                 </div>
                 <div class="mini-slots">${slotsHtml}</div>
-              </div>
-            `;
+              </div>`;
           });
           div.innerHTML = html;
           historyList.appendChild(div);
@@ -669,4 +531,3 @@
   </script>
 </body>
 </html>
-
