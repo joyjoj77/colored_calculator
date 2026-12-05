@@ -21,11 +21,8 @@
     .btn-success { background: var(--green); color: #052e16; width: 100%; }
     .btn-danger { background: #475569; color: #f8fafc; }
     input[type="text"] { width: 100%; padding: 13px; border-radius: 10px; border: 1px solid var(--border); background: #0f172a; color: white; font-size: 1.05rem; margin-bottom: 10px; }
-    .slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0; }
-    @media (min-width: 600px) {
-      .slots { grid-template-columns: repeat(10, 1fr); gap: 5px; }
-    }
-    .slot { height: 48px; background: #0f172a; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; border: 2px solid var(--border); cursor: pointer; }
+    .slots { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin: 12px 0; }
+    .slot { height: 48px; background: #0f172a; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; font-weight: 800; border: 2px solid var(--border); cursor: pointer; }
     .slot.active { border-color: var(--accent); background: #1e293b; box-shadow: 0 0 0 2px rgba(56,189,248,0.25); }
     .keypad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 10px; }
     .keypad button { padding: 13px 4px; font-size: 1.1rem; }
@@ -36,11 +33,8 @@
     .history-item { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
     .history-item:first-child { border-top: none; padding-top: 0; margin-top: 0; }
     .target-row { margin-top: 8px; background: #0f172a; padding: 8px 10px; border-radius: 10px; }
-    .mini-slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 5px; }
-    @media (min-width: 600px) {
-      .mini-slots { grid-template-columns: repeat(10, 1fr); }
-    }
-    .mini-slot { padding: 6px 0; text-align: center; border-radius: 6px; font-weight: 800; font-size: 0.92rem; }
+    .mini-slots { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin-top: 5px; }
+    .mini-slot { padding: 6px 0; text-align: center; border-radius: 6px; font-weight: 800; font-size: 0.9rem; }
     .GREEN { background: var(--green) !important; color: #052e16 !important; }
     .YELLOW { background: var(--yellow) !important; color: #422006 !important; }
     .RED { background: var(--red) !important; color: #ffffff !important; }
@@ -55,7 +49,7 @@
   </style>
 </head>
 <body>
-  <h1>🚦 수식신호등 (10칸 다인용 대전)</h1>
+  <h1>🚦 수식신호등 (9칸 다인용 대전)</h1>
 
   <div id="join-view" class="card">
     <div id="room-notice" style="display:none; background:rgba(56,189,248,0.15); border:1px solid var(--accent); padding:10px; border-radius:8px; margin-bottom:12px; font-size:0.92rem;">
@@ -115,7 +109,7 @@
   <script>
     const FIREBASE_DB_URL = "https://calculatingsig-default-rtdb.firebaseio.com";
 
-    const SLOT_COUNT = 10;
+    const SLOT_COUNT = 9;
     const dbBase = FIREBASE_DB_URL.replace(/\/$/, "");
     const urlParams = new URLSearchParams(window.location.search);
     let roomId = urlParams.get("room");
@@ -237,7 +231,6 @@
       const joined = exprTokens.join("");
       if (!joined) throw new Error("빈 식입니다.");
       if (joined.includes("=")) throw new Error("등호(=)는 한 개만 사용할 수 있습니다.");
-      // 연속 연산자 체크 (단항 마이너스/플러스는 허용하되 잘못된 조합 방지)
       const jsExpr = joined.replace(/\^/g, "**");
       const val = Function(`"use strict"; return (${jsExpr});`)();
       if (typeof val !== "number" || !Number.isFinite(val)) {
@@ -249,7 +242,7 @@
     // 비밀 수식 제출(SETUP) 시에만 양쪽 등식 성립 검증
     function validateSecretEquation(toks) {
       if (toks.length !== SLOT_COUNT || toks.some(t => t === "")) {
-        return [false, `10칸을 모두 채워주세요.`];
+        return [false, "9칸을 모두 채워주세요."];
       }
       const eqCount = toks.filter(t => t === "=").length;
       if (eqCount !== 1) {
@@ -274,10 +267,10 @@
       return [true, "OK"];
     }
 
-    // 추리(PLAYING) 단계에서는 10칸만 채우면 등식/기호 연결 자유 허용
+    // 추리(PLAYING) 단계에서는 9칸만 채우면 등식/기호 연결 자유 허용
     function validateGuessTokens(toks) {
       if (toks.length !== SLOT_COUNT || toks.some(t => t === "")) {
-        return [false, "10칸을 모두 채워주세요."];
+        return [false, "9칸을 모두 채워주세요."];
       }
       return [true, "OK"];
     }
@@ -522,15 +515,15 @@
       if (phase === "SETUP") {
         const amIReady = players[myId]?.ready;
         inputCard.style.display = amIReady ? "none" : "block";
-        banner.textContent = "🔒 10칸 비밀 수식을 만드세요!";
+        banner.textContent = "🔒 9칸 비밀 수식을 만드세요!";
         ruleHint.textContent = "'=' 위치는 자유롭고 ^ (거듭제곱)도 쓸 수 있으며, 양쪽 계산 결과가 맞아야 합니다.";
         submitBtn.textContent = "비밀 수식 확정하기";
       } else if (phase === "PLAYING") {
         const isMyTurn = currentTurnId === myId;
         inputCard.style.display = isMyTurn ? "block" : "none";
         if (isMyTurn) {
-          banner.textContent = "🎯 당신의 차례! 10칸 조합으로 추리하세요";
-          ruleHint.textContent = "추리할 때는 수식이 맞지 않아도 되며, 기호·숫자를 자유롭게 이어 10칸을 채우면 됩니다.";
+          banner.textContent = "🎯 당신의 차례! 9칸 조합으로 추리하세요";
+          ruleHint.textContent = "추리할 때는 수식이 맞지 않아도 되며, 기호·숫자를 자유롭게 이어 9칸을 채우면 됩니다.";
           submitBtn.textContent = "전체 플레이어에게 질문하기";
         }
       } else {
